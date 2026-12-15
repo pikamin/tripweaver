@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>行迹 TripWeaver · AI 旅行规划小助手</title>
+<meta name="description" content="输入目的地、天数、预算和偏好，自动生成每日行程、餐饮推荐、交通衔接与预算估算，支持对话式追问调整。" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A4F41'/%3E%3Cpath d='M9 22c3-1 4-4 6-8s3-5 8-5' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='9' r='2.6' fill='%23C9762E'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+<header class="header">
+  <div class="header-in">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+          <path d="M4 17c3.5-1 4.5-4.5 6.5-8.5S14 4 19 4" />
+          <circle cx="19" cy="4" r="2.1" fill="#F0B57E" stroke="none" />
+          <path d="M4 20h16" opacity=".55" />
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">行迹</div>
+        <div class="brand-sub">TripWeaver</div>
+      </div>
+    </div>
+    <div class="header-spacer"></div>
+    <button class="hbtn" id="btnTrips" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      我的行程
+    </button>
+    <button class="hbtn hbtn-solid" id="btnLogin">登录</button>
+    <div class="user-chip" id="userChip" style="display:none">
+      <span class="avatar" id="userAvatar">行</span>
+      <span class="uname" id="userName"></span>
+      <button id="btnLogout" title="退出登录">退出</button>
+    </div>
+    <button class="hbtn" id="btnPrompt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
+      提示词设计
+    </button>
+    <button class="hbtn" id="btnAbout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      说明
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============ 左侧条件面板 ============ -->
+  <aside class="col-form" id="formCol">
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-title">出行条件</div>
+        <button class="hbtn" id="foldBtn" style="display:none;height:26px;padding:0 8px;font-size:12px">收起</button>
+      </div>
+      <div class="card-bd">
+        <div class="field">
+          <label class="label" for="fTo">目的地 <b>*</b></label>
+          <input class="input" id="fTo" list="cityList" placeholder="任意城市，如：成都、洛阳、东京、巴黎" autocomplete="off" />
+          <datalist id="cityList"></datalist>
+        </div>
+
+        <div class="field">
+          <label class="label" for="fFrom">出发地</label>
+          <input class="input" id="fFrom" list="cityList" placeholder="留空则只排当地行程" autocomplete="off" />
+        </div>
+
+        <div class="row2 field">
+          <div>
+            <label class="label" for="fDate">出发日期</label>
+            <input class="input" id="fDate" type="date" />
+          </div>
+          <div>
+            <label class="label">天数</label>
+            <div class="stepper">
+              <button type="button" data-step="days" data-d="-1">−</button>
+              <div class="val" id="vDays">3 天</div>
+              <button type="button" data-step="days" data-d="1">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row2 field">
+          <div>
+            <label class="label">出行人数</label>
+            <div class="stepper">
+              <button type="button" data-step="pax" data-d="-1">−</button>
+              <div class="val" id="vPax">2 人</div>
+              <button type="button" data-step="pax" data-d="1">+</button>
+            </div>
+          </div>
+          <div>
+            <label class="label" for="fBudget">总预算（可选）</label>
+            <input class="input" id="fBudget" type="number" min="0" step="500" placeholder="留空自动估算" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">行程节奏</label>
+          <div class="seg" id="segPace">
+            <button type="button" data-pace="轻松">轻松</button>
+            <button type="button" data-pace="标准" class="on">标准</button>
+            <button type="button" data-pace="紧凑">紧凑</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">旅行偏好 <span style="color:var(--muted-2)">（可多选）</span></label>
+          <div class="chips" id="chipPrefs"></div>
+        </div>
+
+        <button class="btn-primary" id="btnGenerate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          生成行程方案
+        </button>
+        <div class="err" id="formErr"></div>
+        <div class="hint">行程由本地规划引擎按「偏好打分 + 地理聚类 + 时间轴排程」生成，价格与营业时间为参考值，出行前请核对官方渠道。</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ 右侧结果区 ============ -->
+  <section class="col-plan">
+    <!-- 空态 -->
+    <div class="empty" id="emptyState">
+      <svg class="empty-art" viewBox="0 0 340 150" fill="none">
+        <rect x="18" y="30" width="304" height="92" rx="14" fill="#FBFAF5" stroke="#E7E2D6"/>
+        <path d="M48 96c26-6 33-30 52-42s36-10 56-6 44 2 60-10" stroke="#0E6B58" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6" opacity=".75"/>
+        <circle cx="48" cy="96" r="6" fill="#0E6B58"/>
+        <circle cx="276" cy="38" r="7" fill="#C9762E"/>
+        <circle cx="276" cy="38" r="2.4" fill="#fff"/>
+        <rect x="70" y="52" width="42" height="26" rx="7" fill="#fff" stroke="#E7E2D6"/>
+        <rect x="78" y="60" width="26" height="3" rx="1.5" fill="#D9D2C2"/>
+        <rect x="78" y="67" width="16" height="3" rx="1.5" fill="#EAE4D6"/>
+        <rect x="196" y="76" width="52" height="30" rx="8" fill="#fff" stroke="#E7E2D6"/>
+        <rect x="205" y="85" width="34" height="3" rx="1.5" fill="#D9D2C2"/>
+        <rect x="205" y="92" width="22" height="3" rx="1.5" fill="#EAE4D6"/>
+        <path d="M150 122h40" stroke="#EAE4D6" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <h2>说走就走，先说说去哪儿</h2>
+      <p>填好左侧的目的地与天数，我会排出一份带时间轴、餐饮、交通和预算的完整行程。有不满意的地方，直接在底部追问，我会实时重排。</p>
+      <div class="preset-grid" id="presets"></div>
+      <div class="steps">
+        <div class="step"><span>01</span><b>填条件</b>目的地、天数、预算、偏好，缺的可以留空</div>
+        <div class="step"><span>02</span><b>出方案</b>每日时间轴 + 餐饮 + 交通 + 预算一次给全</div>
+        <div class="step"><span>03</span><b>再微调</b>底部直接说"太赶了""预算 6000"即可重排</div>
+      </div>
+    </div>
+
+    <!-- 结果 -->
+    <div id="planRoot" class="hide"></div>
+  </section>
+</main>
+
+<!-- 底部追问条 -->
+<div class="chatbar" id="chatbar">
+  <div class="chatbar-in">
+    <div class="chat-quick" id="quickChips"></div>
+    <div class="chat-input-wrap">
+      <input class="chat-input" id="chatInput" placeholder="不满意就直说：太赶了 / 预算降到 6000 / 多加美食 / 第 2 天不想爬山" />
+      <button class="chat-send" id="chatSend" title="发送">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-6-7-2z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 对话抽屉 -->
+<div class="drawer" id="drawer">
+  <div class="drawer-hd">
+    <span>调整记录</span>
+    <button id="drawerClose" title="收起">×</button>
+  </div>
+  <div class="drawer-bd" id="drawerBody"></div>
+</div>
+
+<!-- 弹层 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="modalTitle">提示词设计</h3>
+      <button id="modalClose">×</button>
+    </div>
+    <div class="modal-bd" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="data.js"></script>
+<script src="planner.js"></script>
+<script src="chat.js"></script>
+<script src="cloud.js"></script>
+<script src="ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
